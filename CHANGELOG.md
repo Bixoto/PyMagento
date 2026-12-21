@@ -1,5 +1,10 @@
 # PyMagento Changelog
 
+## 2.17.0 (2026/12/21)
+
+* Add `AsyncMagento` and `magento.async_batches` (built on `api-session[async]`), available via the `pymagento[async]` extra
+* Fix `magento.batches` importing `typing_extensions.Self` on Python 3.11+
+
 ## 2.16.0 (2026/11/02)
 
 * Add `get_tier_prices`
