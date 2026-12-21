@@ -1,7 +1,6 @@
 import time
 import warnings
 from collections.abc import Sequence, Iterator, Iterable
-from json.decoder import JSONDecodeError
 from os import environ
 from typing import cast, Literal, Any
 
@@ -9,54 +8,40 @@ import requests
 from api_session import APISession, escape_path
 from requests.exceptions import HTTPError
 
-from .attributes import CATALOG_PRODUCT_ENTITY_TYPE_ID
+from ._helpers import (
+    DEFAULT_ATTRIBUTE_DICT as DEFAULT_ATTRIBUTE_DICT,
+    DEFAULT_PAGE_SIZE,
+    DEFAULT_SCOPE as DEFAULT_SCOPE,
+    RETRY_SLEEP_SECONDS,
+    USER_AGENT as USER_AGENT,
+    add_fields_to_params,
+    build_categories_query,
+    build_invoice_payload,
+    build_move_category_payload,
+    build_order_status_payload,
+    build_page_query,
+    build_product_payload,
+    build_source_items_query,
+    extract_item_id,
+    extract_magento_error,
+    extract_paginated_items,
+    filter_base_prices,
+    filter_special_prices,
+    make_full_path,
+    prepare_attribute_payload,
+    prepare_pagination,
+    resolve_client_config,
+    unwrap_ship_order_response,
+)
 from .exceptions import MagentoException, MagentoAssertionError
 from .queries import Query, make_search_query, make_field_value_query
 from .types import Product, SourceItem, Sku, Category, MediaGalleryEntry, MagentoEntity, Order, PathId, Customer, \
     SourceItemIn, BasePrice, DeleteCouponsResponseDict, PriceUpdateResultDict, AttributeOption, StockItem, Cart, \
     OrderItem, StockStatus, Attribute, AttributeSet, CategoryProduct, Address, ShipmentTrack, ProductSalability, TierPrice
-from .version import __version__
 
 __all__ = (
     "Magento",
 )
-
-USER_AGENT = f"Bixoto/PyMagento {__version__} +git.io/JDp0h"
-
-DEFAULT_ATTRIBUTE_DICT = {
-    "apply_to": [],
-    "backend_type": "int",
-    "custom_attributes": [],
-    "entity_type_id": str(CATALOG_PRODUCT_ENTITY_TYPE_ID),
-    "extension_attributes": {},
-    "frontend_input": "select",
-    "is_comparable": False,
-    "is_filterable": False,
-    "is_filterable_in_grid": False,
-    "is_filterable_in_search": False,
-    "is_html_allowed_on_front": False,
-    "is_required": False,
-    "is_searchable": False,
-    "is_unique": False,
-    "is_used_for_promo_rules": False,
-    "is_used_in_grid": False,
-    "is_user_defined": True,
-    "is_visible": True,
-    "is_visible_in_advanced_search": False,
-    "is_visible_in_grid": False,
-    "is_visible_on_front": True,
-    "is_wysiwyg_enabled": False,
-    "note": "",
-    "position": 0,
-    # This scope is required for configurable products
-    # https://docs.magento.com/user-guide/catalog/product-attributes-add.html
-    "scope": "global",
-    "used_for_sort_by": False,
-    "used_in_product_listing": False,
-    "validation_rules": [],
-}
-
-DEFAULT_SCOPE = "all"
 
 
 def raise_for_response(response: requests.Response) -> None:
@@ -64,19 +49,9 @@ def raise_for_response(response: requests.Response) -> None:
     if response.ok:
         return
 
-    if response.text and response.text[0] == "{":
-        try:
-            body = response.json()
-        except (ValueError, JSONDecodeError):
-            pass
-        else:
-            if isinstance(body, dict) and "message" in body:
-                raise MagentoException(
-                    body["message"],
-                    parameters=body.get("parameters"),
-                    trace=body.get("trace"),
-                    response=response,
-                )
+    error = extract_magento_error(response)
+    if error is not None:
+        raise error
 
     response.raise_for_status()
 
@@ -84,7 +59,7 @@ def raise_for_response(response: requests.Response) -> None:
 class Magento(APISession):
     """Client for the Magento API."""
 
-    PAGE_SIZE = 1000
+    PAGE_SIZE = DEFAULT_PAGE_SIZE
     """
     Default batch size for paginated requests.
     Note Magento supports hard limits on this:
@@ -112,15 +87,13 @@ class Magento(APISession):
         :param read_only: If True, raise on calls that write data, such as `POST`, `PUT`, `DELETE`.
         :param user_agent: User-Agent
         """
-        token = token or environ.get("PYMAGENTO_TOKEN")
-        base_url = base_url or environ.get("PYMAGENTO_BASE_URL")
-        scope = scope or environ.get("PYMAGENTO_SCOPE") or DEFAULT_SCOPE
-        user_agent = user_agent or environ.get("PYMAGENTO_USER_AGENT") or USER_AGENT
-
-        if token is None:
-            raise RuntimeError("Missing API token")
-        if base_url is None:
-            raise RuntimeError("Missing API base URL")
+        token, base_url, scope, user_agent = resolve_client_config(
+            token=token,
+            base_url=base_url,
+            scope=scope,
+            user_agent=user_agent,
+            env=environ,
+        )
 
         super().__init__(base_url=base_url, user_agent=user_agent, read_only=read_only, **kwargs)
 
@@ -158,10 +131,7 @@ class Magento(APISession):
     def save_attribute(self, attribute: MagentoEntity, *, with_defaults: bool = True, **kwargs: Any) \
             -> Attribute:
         """Save an attribute."""
-        if with_defaults:
-            base = DEFAULT_ATTRIBUTE_DICT.copy()
-            base.update(attribute)
-            attribute = base
+        attribute = prepare_attribute_payload(attribute, with_defaults=with_defaults)
 
         saved_attribute: Attribute = self.post_json_api("/V1/products/attributes", json={"attribute": attribute},
                                                         **kwargs)
@@ -266,16 +236,7 @@ class Magento(APISession):
         :param query: Optional query. This overrides ``path_prefix``.
         :param limit: Optional limit
         """
-        if query is None and path_prefix is not None:
-            if path_prefix.endswith("/"):
-                # "1/2/" -> LIKE "1/2/%"
-                query = make_field_value_query("path", f"{path_prefix}%", "like")
-            else:
-                # "1/2" -> LIKE "1/2/%" OR = "1/2"
-                query = make_search_query([[
-                    ("path", f"{path_prefix}/%", "like"),
-                    ("path", path_prefix, "eq"),
-                ]])
+        query = build_categories_query(query, path_prefix)
 
         # noinspection PyInvalidCast
         return cast(Iterator[Category], self.get_paginated("/V1/categories/list", query=query, limit=limit, **kwargs))
@@ -345,11 +306,7 @@ class Magento(APISession):
         :param after_id: Optional ID of an existing child category
         :return: ``True``
         """
-        params = {
-            "parentId": parent_id,
-        }
-        if after_id is not None:
-            params["afterId"] = after_id
+        params = build_move_category_payload(parent_id, after_id=after_id)
 
         ok: bool = self.put_json_api(f"/V1/categories/{escape_path(category_id)}/move", json=params, **kwargs)
         return ok
@@ -587,10 +544,7 @@ class Magento(APISession):
         :param notify: If True (default), notify the client. This is equivalent to ``payload={"notify": True}``.
         :return: Invoice ID, as a number in a string
         """
-        if payload is None:
-            payload = {}
-
-        payload.setdefault("notify", notify)
+        payload = build_invoice_payload(payload, notify)
 
         invoice_id: str = self.post_json_api(f"/V1/order/{escape_path(order_id)}/invoice", json=payload, **kwargs)
         return invoice_id
@@ -752,13 +706,7 @@ class Magento(APISession):
         :param external_order_id: Optional external order id
         :return:
         """
-        payload = {
-            "entity_id": order["entity_id"],
-            "status": status,
-            "increment_id": order["increment_id"],  # we need to repeat increment_id, otherwise it is regenerated
-        }
-        if external_order_id is not None:
-            payload["ext_order_id"] = external_order_id
+        payload = build_order_status_payload(order, status, external_order_id=external_order_id)
 
         return self.save_order(payload, **kwargs)
 
@@ -788,11 +736,7 @@ class Magento(APISession):
         prices: list[BasePrice] = self.post_json_api("/V1/products/base-prices-information",
                                                      json={"skus": skus}, bypass_read_only=True, **kwargs)
 
-        if store_id is not None:
-            prices = [price for price in prices
-                      if price["store_id"] == store_id]
-
-        return prices
+        return filter_base_prices(prices, store_id=store_id)
 
     def save_base_prices(self, prices: Sequence[BasePrice], **kwargs: Any) -> list[PriceUpdateResultDict]:
         # noinspection PyTypeChecker
@@ -826,27 +770,7 @@ class Magento(APISession):
         """
         special_prices: list[MagentoEntity] = self.post_json_api("/V1/products/special-price-information",
                                                                  json={"skus": skus}, bypass_read_only=True, **kwargs)
-        if store_id is not None:
-            special_prices = [special_price for special_price in special_prices
-                              if special_price["store_id"] == store_id]
-
-        if deduplicate:
-            seen: set[tuple[tuple[str, Any], ...]] = set()
-
-            # For some reason special_prices can be duplicated,
-            # especially when having multiple stores with a special_price in each one
-            deduplicated_special_prices: list[MagentoEntity] = []
-
-            for special_price in special_prices:
-                ks = tuple(sorted(special_price.items()))
-                if ks not in seen:
-                    deduplicated_special_prices.append(special_price)
-
-                seen.add(ks)
-
-            special_prices = deduplicated_special_prices
-
-        return special_prices
+        return filter_special_prices(special_prices, store_id=store_id, deduplicate=deduplicate)
 
     def save_special_prices(self, special_prices: Sequence[MagentoEntity], **kwargs: Any) \
             -> list[PriceUpdateResultDict]:
@@ -1051,9 +975,7 @@ class Magento(APISession):
         :param save_options: Set the `saveOptions` attribute.
         :return:
         """
-        payload: MagentoEntity = {"product": product}
-        if save_options is not None:
-            payload["saveOptions"] = save_options
+        payload = build_product_payload(product, save_options=save_options)
 
         if "log_response" in kwargs:
             warnings.warn("`log_response` has been deprecated and is now ignored", DeprecationWarning, stacklevel=2)
@@ -1078,9 +1000,7 @@ class Magento(APISession):
         :param save_options: Set the `saveOptions` attribute.
         :return: Updated product
         """
-        payload: MagentoEntity = {"product": product}
-        if save_options is not None:
-            payload["saveOptions"] = save_options
+        payload = build_product_payload(product, save_options=save_options)
 
         saved_product: Product = self.put_json_api(f"/V1/products/{escape_path(sku)}", json=payload, **kwargs)
         return saved_product
@@ -1321,16 +1241,7 @@ class Magento(APISession):
                                  **kwargs)
         # The documentation says this key is an int, but in JSON it’s a string
         body: str | dict[str, Any] = response.json()
-
-        if isinstance(body, dict):
-            raise MagentoException(
-                message=body["message"],
-                parameters=body.get("parameters"),
-                trace=body.get("trace"),
-                response=response,
-            )
-
-        return body
+        return unwrap_ship_order_response(body, response)
 
     def get_order_shipments(self, order_id: int | str, **kwargs: Any) -> Iterator[MagentoEntity]:
         """Get shipments for the given order id."""
@@ -1548,16 +1459,7 @@ class Magento(APISession):
             "ID-based pagination is not supported for source items as they don't have an ID"
         kwargs["id_pagination"] = False
 
-        if source_code is not None or sku is not None or skus is not None:
-            filter_groups = []
-            if source_code:
-                filter_groups.append([("source_code", source_code, "eq")])
-            if sku:
-                filter_groups.append([("sku", sku, "eq")])
-            elif skus:
-                filter_groups.append([("sku", ",".join(skus), "in")])
-
-            query = make_search_query(filter_groups)
+        query = build_source_items_query(source_code, sku, skus, query)
 
         # noinspection PyInvalidCast
         return cast(Iterator[SourceItem],
@@ -1688,22 +1590,11 @@ class Magento(APISession):
                        async_bulk: bool = False,
                        scope: str | None = None) -> str:
         """Expand an API path."""
-        assert path.startswith("/V1/")
+        return make_full_path(path, scope=self.scope if scope is None else scope, async_bulk=async_bulk)
 
-        full_path = "/rest"
-
-        if scope is None:
-            scope = self.scope
-
-        if scope != "default":
-            full_path += f"/{scope}"
-
-        if async_bulk:
-            full_path += "/async/bulk"
-
-        full_path += path
-
-        return full_path
+    def raise_for_response(self, response: requests.Response) -> None:
+        """Raise an exception if the response is an error."""
+        raise_for_response(response)
 
     def request_api(self, method: str, path: str, *args: Any,  # type: ignore[override]
                     async_bulk: bool = False,
@@ -1728,20 +1619,17 @@ class Magento(APISession):
         :return:
         """
         full_path = self.make_full_path(path, async_bulk=async_bulk, scope=scope)
-
-        if fields is not None:
-            kwargs.setdefault("params", {})
-            kwargs["params"]["fields"] = fields
+        add_fields_to_params(kwargs, fields)
 
         self.log_debug(f"{method} {full_path}")
         r = super().request_api(method, full_path, *args, throw=False, **kwargs)
         while not r.ok and retry > 0:
             retry -= 1
-            time.sleep(10)
+            time.sleep(RETRY_SLEEP_SECONDS)
             r = super().request_api(method, full_path, *args, throw=False, **kwargs)
 
         if throw:
-            raise_for_response(r)
+            self.raise_for_response(r)
         return r
 
     def get_paginated(self, path: str, *,
@@ -1772,57 +1660,29 @@ class Magento(APISession):
         if limit == 0:
             return
 
-        if page_size is None:
-            page_size = self.PAGE_SIZE
-
-        if 0 < limit < page_size:
-            page_size = limit
-
-        query = query.copy() if query is not None else {}
-
-        query["searchCriteria[pageSize]"] = page_size
-
-        id_filter_index = 0
-
-        if id_pagination:
-            if id_field is None:
-                raise ValueError("id_sort_field must be provided when using id_sort_pagination")
-
-            # For now reject complex queries with more than one filter group
-            if "searchCriteria[filter_groups][1][filters][0][field]" in query:
-                raise ValueError("id_sort_pagination doesn't work with filter groups")
-
-            # Find the first available filter index
-            n = 0
-            while f"searchCriteria[filter_groups][0][filters][{n}][field]" in query:
-                n += 1
-
-            id_filter_index = n
-
-            # Find the first available sort index
-            n = 0
-            while f"searchCriteria[sortOrders][{n}][field]" in query:
-                n += 1
-
-            query[f"searchCriteria[sortOrders][{n}][field]"] = id_field
-            query[f"searchCriteria[sortOrders][{n}][direction]"] = "ASC"
-
-        if isinstance(fields, str):
-            fields = f"items[{fields}],total_count"
+        base_query, id_filter_index, fields = prepare_pagination(
+            query,
+            limit=limit,
+            page_size=page_size,
+            default_page_size=self.PAGE_SIZE,
+            fields=fields,
+            id_pagination=id_pagination,
+            id_field=id_field,
+        )
 
         current_page = 1
         count = 0
         last_id = 0
 
         while True:
-            page_query = query.copy()
-
-            if id_pagination and id_field is not None:
-                page_query[f"searchCriteria[filter_groups][0][filters][{id_filter_index}][field]"] = id_field
-                page_query[f"searchCriteria[filter_groups][0][filters][{id_filter_index}][value]"] = last_id
-                page_query[f"searchCriteria[filter_groups][0][filters][{id_filter_index}][condition_type]"] = "gt"
-            else:
-                page_query["searchCriteria[currentPage]"] = current_page
+            page_query = build_page_query(
+                base_query,
+                id_pagination=id_pagination,
+                id_field=id_field,
+                id_filter_index=id_filter_index,
+                last_id=last_id,
+                current_page=current_page,
+            )
 
             res = self.get_json_api(path, page_query,
                                     none_on_404=False,
@@ -1831,15 +1691,9 @@ class Magento(APISession):
                                     fields=fields,
                                     **kwargs)
 
-            # PHP serializes {} as []
-            if isinstance(res, list) and res == []:
-                res = {}
-
-            items: list[Any] = res.get("items", [])
+            items, total_count = extract_paginated_items(res)
             if not items:
                 break
-
-            total_count: int = res["total_count"]
 
             for item in items:
                 if count and count % 1000 == 0:
@@ -1853,13 +1707,7 @@ class Magento(APISession):
                     return
 
                 if id_pagination:
-                    # On products the field is named 'id', but we must filter on 'entity_id' instead ('id' doesn't work)
-                    if id_field in item:
-                        last_id = item[id_field]
-                    elif "id" in item:
-                        last_id = item["id"]
-                    else:
-                        raise ValueError(f"id_field {id_field} not found in item {item}")
+                    last_id = extract_item_id(item, id_field)
 
             if not id_pagination:
                 current_page += 1

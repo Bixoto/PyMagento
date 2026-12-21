@@ -1,12 +1,18 @@
+import sys
 from collections.abc import Callable, Iterable, Iterator
 from typing import TypeVar, Generic, Any
 
 from api_session import JSONDict
-from typing_extensions import Self
 
 from .client import Magento
 from .queries import make_field_value_query
 from .types import MagentoEntity, Product
+
+if sys.version_info >= (3, 11):
+    from typing import Self
+else:
+    # noinspection PyUnreachableCode
+    from typing_extensions import Self
 
 BATCH_SIZE = 500
 

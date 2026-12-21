@@ -32,6 +32,9 @@ Note: PyMagento is not affiliated to nor endorsed by Adobe or the Magento team.
 
     poetry add pymagento
 
+For async support (`magento.AsyncMagento`, built on `httpx`), install the optional `async` extra (e.g.
+`pip install 'pymagento[async]'` or `uv add 'pymagento[async]'`).
+
 ## Usage
 
 ```python
@@ -55,6 +58,18 @@ query = magento.make_search_query([
 
 for order in client.get_orders(query=query, limit=10):
     print(order["increment_id"], len(order["items"]))
+```
+
+Async usage with `AsyncMagento`:
+
+```python
+import magento
+
+async with magento.AsyncMagento(base_url="...", token="...", scope="all") as client:
+    product = await client.get_product("SKU123")
+
+    async for order in client.get_orders(status="processing"):
+        print(order["increment_id"], order["grand_total"])
 ```
 
 For more information, [read the docs](https://pymagento2.readthedocs.io/).

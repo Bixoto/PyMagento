@@ -1,5 +1,7 @@
 """Client and utilities to work with the Magento 2 REST API."""
 
+from typing import TYPE_CHECKING, Any
+
 from magento.attributes import (
     get_custom_attribute, get_boolean_custom_attribute, get_custom_attributes_dict,
     set_custom_attribute, set_custom_attributes, serialize_attribute_value,
@@ -35,8 +37,12 @@ from magento.types import (
 )
 from magento.version import __version__
 
+if TYPE_CHECKING:
+    from magento.async_client import AsyncMagento
+
 __all__ = [
     "Address",
+    "AsyncMagento",
     "Attribute",
     "AttributeOption",
     "AttributeSet",
@@ -117,3 +123,22 @@ DISABLED_PRODUCT = 2
 # https://magento.stackexchange.com/a/244151/92968
 # https://github.com/magento/magento2/blob/ef6d9c80/lib/internal/Magento/Framework/Image/Adapter/Gd2.php#L30-L34
 IMAGE_MIME_TYPES = {"image/gif", "image/jpeg", "image/png", "image/xbm", "image/wbmp"}
+
+
+def __getattr__(name: str) -> Any:
+    if name == "AsyncMagento":
+        try:
+            from magento.async_client import AsyncMagento
+        except ImportError as exc:
+            missing_httpx = (
+                (isinstance(exc, ModuleNotFoundError) and exc.name == "httpx")
+                or (isinstance(exc.__cause__, ModuleNotFoundError) and exc.__cause__.name == "httpx")
+            )
+            if missing_httpx:
+                raise ImportError(
+                    "'AsyncMagento' requires the optional 'async' dependency. "
+                    "Install it with: pip install 'pymagento[async]'"
+                ) from exc
+            raise
+        return AsyncMagento
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

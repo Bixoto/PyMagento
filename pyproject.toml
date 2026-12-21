@@ -29,11 +29,14 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "api-session>=1.5.2,<2",
+    "api-session>=1.8.0,<2",
     "typing-extensions ; python_full_version < '3.11'",
 ]
 
 [project.optional-dependencies]
+async = [
+    "api-session[async]>=1.8.0,<2",
+]
 docs = [
     "Sphinx>=5.0,<6",
     "sphinx-rtd-theme>=2.0,<3",
@@ -44,6 +47,7 @@ Homepage = "https://github.com/Bixoto/PyMagento"
 
 [dependency-groups]
 dev = [
+    "api-session[async]>=1.8.0,<2",
     "mypy>=1,<2",
     "coverage>=7.6,<8",
     "types-requests",

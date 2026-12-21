@@ -17,15 +17,34 @@ wheels = [
 ]
 
 [[package]]
+name = "anyio"
+version = "4.16.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "exceptiongroup", marker = "python_full_version < '3.11'" },
+    { name = "idna" },
+    { name = "typing-extensions", marker = "python_full_version < '3.15'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz", hash = "sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb", size = 310971, upload-time = "2026-11-01T11:20:07.282Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl", hash = "sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026", size = 134521, upload-time = "2026-11-01T11:20:05.59Z" },
+]
+
+[[package]]
 name = "api-session"
-version = "1.7.0"
+version = "1.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/21/49/5f82c3b11c3a005f77afb02b3bbb9ccfb4deb587f4977edd83e181870427/api_session-1.7.0.tar.gz", hash = "sha256:473f09393c9772bf4a5b0bdad9ac1e40d85d22a9801679114e4c26a4c60c83ad", size = 52622, upload-time = "2026-03-27T11:56:17.064Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/80/faa612f1a2a39e73f0d2912e1b71776189e590f8e96e13b80f05c910d7a0/api_session-1.8.0.tar.gz", hash = "sha256:77b4978261d4f8a585f3af9ee4d997a578e12b8fc27ddb396400a7941c967943", size = 92679, upload-time = "2026-12-21T14:56:44.922Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/11/15/833c1092323ed9a1bf6616218fcf62223701cdd9b1421ee9de682528216d/api_session-1.7.0-py3-none-any.whl", hash = "sha256:3458de51e37fb5324d396554d2f9eb0b6de7323da6ba89f5d6705b4b45e322ba", size = 6500, upload-time = "2026-03-27T11:56:16.117Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/62/cc1b2a6cbbe4d1334872e5a4534e079f87688f319471039fef938fa1fff0/api_session-1.8.0-py3-none-any.whl", hash = "sha256:e95f95002852390fdefd9a90a4360084793e0830a704fe3f847a50b930ef8e04", size = 12162, upload-time = "2026-12-21T14:56:44.065Z" },
+]
+
+[package.optional-dependencies]
+async = [
+    { name = "httpx" },
 ]
 
 [[package]]
@@ -506,6 +525,43 @@ wheels = [
 ]
 
 [[package]]
+name = "h11"
+version = "0.16.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/01/ee/02a2c011bdab74c6fb3c75474d40b3052059d95df7e73351460c8588d963/h11-0.16.0.tar.gz", hash = "sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1", size = 101250, upload-time = "2025-04-24T03:35:25.427Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl", hash = "sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86", size = 37515, upload-time = "2025-04-24T03:35:24.344Z" },
+]
+
+[[package]]
+name = "httpcore"
+version = "1.0.9"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "certifi" },
+    { name = "h11" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/06/94/82699a10bca87a5556c9c59b5963f2d039dbd239f25bc2a63907a05a14cb/httpcore-1.0.9.tar.gz", hash = "sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8", size = 85484, upload-time = "2025-04-24T22:06:22.219Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl", hash = "sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55", size = 78784, upload-time = "2025-04-24T22:06:20.566Z" },
+]
+
+[[package]]
+name = "httpx"
+version = "0.29.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "certifi" },
+    { name = "httpcore" },
+    { name = "idna" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/d5/b4d2c4d397b7c0222635cd069098f232fb5cba31f6749e77b339e263b52c/httpx-0.29.0.tar.gz", hash = "sha256:700928ee6c1f4213795e67c47eba8f8553639069fea89199f71d654e38edc593", size = 141642, upload-time = "2026-11-26T15:58:37.028Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl", hash = "sha256:6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1", size = 73532, upload-time = "2026-11-26T15:58:35.703Z" },
+]
+
+[[package]]
 name = "idna"
 version = "3.20"
 source = { registry = "https://pypi.org/simple" }
@@ -931,6 +987,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+async = [
+    { name = "api-session", extra = ["async"] },
+]
 docs = [
     { name = "sphinx" },
     { name = "sphinx-rtd-theme" },
@@ -938,6 +997,7 @@ docs = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "api-session", extra = ["async"] },
     { name = "coverage", version = "7.16.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "coverage", version = "7.17.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "mypy" },
@@ -950,15 +1010,17 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "api-session", specifier = ">=1.5.2,<2" },
+    { name = "api-session", specifier = ">=1.8.0,<2" },
+    { name = "api-session", extras = ["async"], marker = "extra == 'async'", specifier = ">=1.8.0,<2" },
     { name = "sphinx", marker = "extra == 'docs'", specifier = ">=5.0,<6" },
     { name = "sphinx-rtd-theme", marker = "extra == 'docs'", specifier = ">=2.0,<3" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'" },
 ]
-provides-extras = ["docs"]
+provides-extras = ["async", "docs"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "api-session", extras = ["async"], specifier = ">=1.8.0,<2" },
     { name = "coverage", specifier = ">=7.6,<8" },
     { name = "mypy", specifier = ">=1,<2" },
     { name = "pytest", specifier = ">=9,<10" },
