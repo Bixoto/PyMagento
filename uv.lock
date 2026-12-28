@@ -32,14 +32,14 @@ wheels = [
 
 [[package]]
 name = "api-session"
-version = "1.8.0"
+version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e0/80/faa612f1a2a39e73f0d2912e1b71776189e590f8e96e13b80f05c910d7a0/api_session-1.8.0.tar.gz", hash = "sha256:77b4978261d4f8a585f3af9ee4d997a578e12b8fc27ddb396400a7941c967943", size = 92679, upload-time = "2026-12-21T14:56:44.922Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/04/0028dd9d6c0a140f70f515e015c5e1f3889d622ec57c2f88f4a33b42bf6b/api_session-2.0.0.tar.gz", hash = "sha256:473b6dd7c91dc255f05622f86a5d9e043f9b4164243e9a8415ac35677a30d807", size = 93740, upload-time = "2026-12-28T13:14:15.312Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f4/62/cc1b2a6cbbe4d1334872e5a4534e079f87688f319471039fef938fa1fff0/api_session-1.8.0-py3-none-any.whl", hash = "sha256:e95f95002852390fdefd9a90a4360084793e0830a704fe3f847a50b930ef8e04", size = 12162, upload-time = "2026-12-21T14:56:44.065Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/3d/64520c469b922e95ead5504f491e341471e110ce17d2ed9c2e46e6b564d3/api_session-2.0.0-py3-none-any.whl", hash = "sha256:1671ea5cbb44805f743775fcf95b3f412adb4656e18c8abf48b84c491e344ae2", size = 12717, upload-time = "2026-12-28T13:14:14.452Z" },
 ]
 
 [package.optional-dependencies]
@@ -978,7 +978,7 @@ wheels = [
 
 [[package]]
 name = "pymagento"
-version = "2.17.0"
+version = "2.18.0"
 source = { editable = "." }
 default-groups = "all"
 dependencies = [
@@ -1010,8 +1010,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "api-session", specifier = ">=1.8.0,<2" },
-    { name = "api-session", extras = ["async"], marker = "extra == 'async'", specifier = ">=1.8.0,<2" },
+    { name = "api-session", specifier = ">=2.0.0,<3" },
+    { name = "api-session", extras = ["async"], marker = "extra == 'async'", specifier = ">=2.0.0,<3" },
     { name = "sphinx", marker = "extra == 'docs'", specifier = ">=5.0,<6" },
     { name = "sphinx-rtd-theme", marker = "extra == 'docs'", specifier = ">=2.0,<3" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'" },
@@ -1020,7 +1020,7 @@ provides-extras = ["async", "docs"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "api-session", extras = ["async"], specifier = ">=1.8.0,<2" },
+    { name = "api-session", extras = ["async"], specifier = ">=2.0.0,<3" },
     { name = "coverage", specifier = ">=7.6,<8" },
     { name = "mypy", specifier = ">=1,<2" },
     { name = "pytest", specifier = ">=9,<10" },

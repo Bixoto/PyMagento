@@ -1,5 +1,9 @@
 # PyMagento Changelog
 
+## 2.18.0 (2026/12/28)
+
+* Bump `api-session` to v2
+
 ## 2.17.0 (2026/12/21)
 
 * Add `AsyncMagento` and `magento.async_batches` (built on `api-session[async]`), available via the `pymagento[async]` extra
