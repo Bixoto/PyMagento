@@ -6,7 +6,7 @@ from collections import ChainMap
 from typing import Any
 from urllib.parse import parse_qs
 
-import httpx
+import httpx2
 import pytest
 from pytest_mock import MockerFixture
 
@@ -48,7 +48,7 @@ def make_client(
         scope=scope,
         read_only=read_only,
         batch_page_size=batch_page_size,
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         max_retries=None,
     )
 
@@ -122,11 +122,11 @@ def test_async_client_env_and_init() -> None:
 
 @pytest.mark.anyio
 async def test_request_api_url_scope_async_bulk_and_fields() -> None:
-    seen_requests: list[httpx.Request] = []
+    seen_requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen_requests.append(request)
-        return httpx.Response(200, json={"url": str(request.url)})
+        return httpx2.Response(200, json={"url": str(request.url)})
 
     async with make_client(handler, base_url="http://test/shop/", scope="toto") as client:
         data = await client.get_json_api("/V1/test/url")
@@ -146,12 +146,12 @@ async def test_request_api_retry(mocker: MockerFixture) -> None:
     sleep_mock = mocker.patch("magento.async_client.asyncio.sleep", autospec=True)
     attempts = 0
 
-    def handler(_request: httpx.Request) -> httpx.Response:
+    def handler(_request: httpx2.Request) -> httpx2.Response:
         nonlocal attempts
         attempts += 1
         if attempts == 1:
-            return httpx.Response(503, text="Service Unavailable")
-        return httpx.Response(200, json={"ok": True})
+            return httpx2.Response(503, text="Service Unavailable")
+        return httpx2.Response(200, json={"ok": True})
 
     async with make_client(handler) as client:
         data = await client.get_json_api("/V1/test", retry=1)
@@ -163,12 +163,12 @@ async def test_request_api_retry(mocker: MockerFixture) -> None:
 
 @pytest.mark.anyio
 async def test_raise_for_response_and_magento_exception() -> None:
-    ok_response = httpx.Response(200, text="ok")
+    ok_response = httpx2.Response(200, text="ok")
     raise_for_response(ok_response)
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/V1/error/magento"):
-            return httpx.Response(
+            return httpx2.Response(
                 400,
                 json={
                     "message": "Invalid value for %fieldName",
@@ -177,19 +177,19 @@ async def test_raise_for_response_and_magento_exception() -> None:
                 },
             )
         if request.url.path.endswith("/V1/error/plain"):
-            return httpx.Response(500, text="Internal Server Error")
+            return httpx2.Response(500, text="Internal Server Error")
         if request.url.path.endswith("/V1/inventory/get-product-salable-quantity/UNKNOWN/1"):
-            return httpx.Response(404, json={"message": "No such entity.", "parameters": []})
-        return httpx.Response(404, json={"message": "Not found"})
+            return httpx2.Response(404, json={"message": "No such entity.", "parameters": []})
+        return httpx2.Response(404, json={"message": "Not found"})
 
     async with make_client(handler) as client:
         with pytest.raises(MagentoException, match="Invalid value for sku") as exc_info:
             await client.get_json_api("/V1/error/magento")
         assert exc_info.value.trace == "#0 trace"
-        assert isinstance(exc_info.value.response, httpx.Response)
+        assert isinstance(exc_info.value.response, httpx2.Response)
         assert exc_info.value.response.status_code == 400
 
-        with pytest.raises(httpx.HTTPStatusError) as status_exc:
+        with pytest.raises(httpx2.HTTPStatusError) as status_exc:
             await client.get_json_api("/V1/error/plain")
         assert status_exc.value.response.status_code == 500
 
@@ -201,32 +201,32 @@ async def test_raise_for_response_and_magento_exception() -> None:
 
 @pytest.mark.anyio
 async def test_products_methods() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if request.method == "GET" and path.endswith("/V1/products/SKU-1"):
-            return httpx.Response(200, json={"id": 1, "sku": "SKU-1", "name": "Widget"})
+            return httpx2.Response(200, json={"id": 1, "sku": "SKU-1", "name": "Widget"})
         if request.method == "GET" and path.endswith("/V1/products/MISSING"):
-            return httpx.Response(404, json={"message": "The product doesn't exist."})
+            return httpx2.Response(404, json={"message": "The product doesn't exist."})
         if request.method == "POST" and path.endswith("/V1/products"):
             payload = json.loads(request.content)
             assert payload == {"product": {"sku": "SKU-2", "name": "New"}, "saveOptions": True}
-            return httpx.Response(200, json={"id": 2, "sku": "SKU-2", "name": "New"})
+            return httpx2.Response(200, json={"id": 2, "sku": "SKU-2", "name": "New"})
         if request.method == "PUT" and path.endswith("/V1/products/SKU-2"):
             payload = json.loads(request.content)
             assert payload == {"product": {"name": "Updated"}}
-            return httpx.Response(200, json={"id": 2, "sku": "SKU-2", "name": "Updated"})
+            return httpx2.Response(200, json={"id": 2, "sku": "SKU-2", "name": "Updated"})
         if request.method == "DELETE" and path.endswith("/V1/products/SKU-2"):
-            return httpx.Response(200, json=True)
+            return httpx2.Response(200, json=True)
         if request.method == "DELETE" and path.endswith("/V1/products/MISSING-JSON"):
-            return httpx.Response(404, json={"message": "No such entity."})
+            return httpx2.Response(404, json={"message": "No such entity."})
         if request.method == "DELETE" and path.endswith("/V1/products/MISSING-PLAIN"):
-            return httpx.Response(404, text="Not Found")
+            return httpx2.Response(404, text="Not Found")
         if request.method == "GET" and path.endswith("/V1/products/"):
             qs = parse_qs(request.url.query.decode())
             val = qs.get("searchCriteria[filter_groups][0][filters][0][value]", [""])[0]
             if val == "two":
-                return httpx.Response(200, json={"items": [{"id": 1, "sku": "A"}, {"id": 2, "sku": "B"}], "total_count": 2})
-            return httpx.Response(200, json={"items": [{"id": 1, "sku": "SKU-1"}], "total_count": 1})
+                return httpx2.Response(200, json={"items": [{"id": 1, "sku": "A"}, {"id": 2, "sku": "B"}], "total_count": 2})
+            return httpx2.Response(200, json={"items": [{"id": 1, "sku": "SKU-1"}], "total_count": 1})
         raise AssertionError(f"Unexpected request: {request.method} {request.url}")
 
     async with make_client(handler) as client:
@@ -261,13 +261,13 @@ async def test_products_methods() -> None:
 
 @pytest.mark.anyio
 async def test_orders_and_prices() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if request.method == "GET" and path.endswith("/V1/orders"):
             qs = parse_qs(request.url.query.decode())
             if qs.get("searchCriteria[pageSize]") == ["1"] and "searchCriteria[currentPage]" not in qs:
-                return httpx.Response(200, json={"items": [], "total_count": 42})
-            return httpx.Response(200, json={
+                return httpx2.Response(200, json={"items": [], "total_count": 42})
+            return httpx2.Response(200, json={
                 "items": [
                     {"entity_id": 10, "increment_id": "2000000010", "status": "processing"},
                     {"entity_id": 11, "increment_id": "2000000011", "status": "processing"},
@@ -276,25 +276,25 @@ async def test_orders_and_prices() -> None:
             })
         if request.method == "POST" and path.endswith("/V1/orders"):
             payload = json.loads(request.content)["entity"]
-            return httpx.Response(200, json=payload)
+            return httpx2.Response(200, json=payload)
         if request.method == "POST" and path.endswith("/V1/products/base-prices-information"):
-            return httpx.Response(200, json=[
+            return httpx2.Response(200, json=[
                 {"sku": "W1", "price": 10.0, "store_id": 0},
                 {"sku": "W1", "price": 12.0, "store_id": 1},
             ])
         if request.method == "POST" and path.endswith("/V1/products/special-price-information"):
-            return httpx.Response(200, json=[
+            return httpx2.Response(200, json=[
                 {"sku": "W1", "price": 8.0, "store_id": 0},
                 {"sku": "W1", "price": 8.0, "store_id": 0},
                 {"sku": "W1", "price": 9.0, "store_id": 1},
             ])
         if request.method == "POST" and path.endswith("/V1/products/tier-prices-information"):
-            return httpx.Response(200, json=[
+            return httpx2.Response(200, json=[
                 {"sku": "W1", "price": 7.5, "price_type": "fixed", "website_id": 0,
                  "customer_group": "ALL GROUPS", "quantity": 10},
             ])
         if request.method == "GET" and path.endswith("/V1/inventory/are-products-salable"):
-            return httpx.Response(200, json=[{"sku": "W1", "stock_id": 1, "salable": True}])
+            return httpx2.Response(200, json=[{"sku": "W1", "stock_id": 1, "salable": True}])
         raise AssertionError(f"Unexpected request: {request.method} {request.url}")
 
     async with make_client(handler, read_only=True) as client:
@@ -343,15 +343,15 @@ async def test_paginated_offset_and_id_pagination() -> None:
     offset_pages_seen: list[int] = []
     id_values_seen: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         qs = parse_qs(request.url.query.decode())
         if request.url.path.endswith("/V1/offset"):
             assert qs["fields"] == ["items[sku],total_count"]
             page = int(qs["searchCriteria[currentPage]"][0])
             offset_pages_seen.append(page)
             if page == 1:
-                return httpx.Response(200, json={"items": [{"sku": "S1"}, {"sku": "S2"}], "total_count": 3})
-            return httpx.Response(200, json={"items": [{"sku": "S3"}], "total_count": 3})
+                return httpx2.Response(200, json={"items": [{"sku": "S1"}, {"sku": "S2"}], "total_count": 3})
+            return httpx2.Response(200, json={"items": [{"sku": "S3"}], "total_count": 3})
 
         if request.url.path.endswith("/V1/id-paginated"):
             # Shift filter index when an existing filter is present
@@ -361,11 +361,11 @@ async def test_paginated_offset_and_id_pagination() -> None:
             last_id = int(qs[f"searchCriteria[filter_groups][0][filters][{filter_idx}][value]"][0])
             id_values_seen.append(last_id)
             if last_id == 0:
-                return httpx.Response(200, json={"items": [{"foo": 1}, {"foo": 42}], "total_count": 3})
-            return httpx.Response(200, json={"items": [], "total_count": 3})
+                return httpx2.Response(200, json={"items": [{"foo": 1}, {"foo": 42}], "total_count": 3})
+            return httpx2.Response(200, json={"items": [], "total_count": 3})
 
         if request.url.path.endswith("/V1/empty-php"):
-            return httpx.Response(200, json=[])
+            return httpx2.Response(200, json=[])
 
         raise AssertionError(f"Unexpected request: {request.url}")
 
@@ -408,10 +408,10 @@ async def test_paginated_offset_and_id_pagination() -> None:
 async def test_async_batch_saver_and_product_batch_saver() -> None:
     sent_payloads: list[tuple[str, Any]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PUT"
         sent_payloads.append((request.url.path, json.loads(request.content)))
-        return httpx.Response(200, json={"bulk_uuid": "uuid-1"})
+        return httpx2.Response(200, json={"bulk_uuid": "uuid-1"})
 
     async with make_client(handler, scope="toto") as client:
         saver = AsyncBatchSaver(client=client, api_path="/V1/test/bulk", batch_size=4)
@@ -460,12 +460,12 @@ async def test_async_batch_getter_and_product_batch_getter() -> None:
 
     queries_seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         qs = parse_qs(request.url.query.decode())
         skus_csv = qs["searchCriteria[filter_groups][0][filters][0][value]"][0]
         queries_seen.append(skus_csv)
         items = [{"sku": sku} for sku in skus_csv.split(",")]
-        return httpx.Response(200, json={"items": items, "total_count": len(items)})
+        return httpx2.Response(200, json={"items": items, "total_count": len(items)})
 
     async with make_client(handler) as client:
         empty_getter = AsyncProductBatchGetter(client, [])
@@ -482,12 +482,12 @@ def test_missing_async_extra_raises_helpful_import_error(monkeypatch: pytest.Mon
     real_import = builtins.__import__
 
     def fake_import(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name == "httpx":
-            raise ModuleNotFoundError("No module named 'httpx'", name="httpx")
+        if name == "httpx2":
+            raise ModuleNotFoundError("No module named 'httpx2'", name="httpx2")
         return real_import(name, *args, **kwargs)
 
     monkeypatch.delitem(sys.modules, "magento.async_client", raising=False)
-    monkeypatch.delitem(sys.modules, "httpx", raising=False)
+    monkeypatch.delitem(sys.modules, "httpx2", raising=False)
     monkeypatch.setattr(builtins, "__import__", fake_import)
 
     with pytest.raises(ImportError, match=r"pymagento\[async\]"):

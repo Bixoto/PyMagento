@@ -1,5 +1,12 @@
 # PyMagento Changelog
 
+## 3.0.0 (2026/12/29)
+
+### Breaking changes
+
+* Bump `api-session` to v3, switching `[async]` from `httpx` to `httpx2`
+* Drop support for Python 3.10
+
 ## 2.18.0 (2026/12/28)
 
 * Bump `api-session` to v2

@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator, Iterable, Sequence
 from os import environ
 from typing import Any, Literal, cast
 
-import httpx
+import httpx2
 from api_session import AsyncAPISession, escape_path
 
 from ._helpers import (
@@ -64,8 +64,8 @@ __all__ = (
 )
 
 
-def raise_for_response(response: httpx.Response) -> None:
-    """Equivalent of `httpx.Response.raise_for_status` with some Magento specifics."""
+def raise_for_response(response: httpx2.Response) -> None:
+    """Equivalent of `httpx2.Response.raise_for_status` with some Magento specifics."""
     if response.is_success:
         return
 
@@ -1047,7 +1047,7 @@ class AsyncMagento(AsyncAPISession):
         """
         try:
             response = await self.delete_api(f"/V1/products/{escape_path(sku)}", throw=throw, **kwargs)
-        except (httpx.HTTPStatusError, MagentoException) as e:
+        except (httpx2.HTTPStatusError, MagentoException) as e:
             if skip_missing and e.response is not None and e.response.status_code == 404:
                 return False
             raise
@@ -1622,7 +1622,7 @@ class AsyncMagento(AsyncAPISession):
         """Expand an API path."""
         return make_full_path(path, scope=self.scope if scope is None else scope, async_bulk=async_bulk)
 
-    def raise_for_response(self, response: httpx.Response) -> None:
+    def raise_for_response(self, response: httpx2.Response) -> None:
         """Raise an exception if the response is an error."""
         if response.is_success:
             return
@@ -1639,7 +1639,7 @@ class AsyncMagento(AsyncAPISession):
                           retry: int = 0,
                           scope: str | None = None,
                           fields: str | None = None,
-                          **kwargs: Any) -> httpx.Response:
+                          **kwargs: Any) -> httpx2.Response:
         """Equivalent of .request() that prefixes the path with the base API URL.
 
         :param method: HTTP method

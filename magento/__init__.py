@@ -130,11 +130,11 @@ def __getattr__(name: str) -> Any:
         try:
             from magento.async_client import AsyncMagento
         except ImportError as exc:
-            missing_httpx = (
-                (isinstance(exc, ModuleNotFoundError) and exc.name == "httpx")
-                or (isinstance(exc.__cause__, ModuleNotFoundError) and exc.__cause__.name == "httpx")
+            missing_httpx2 = (
+                (isinstance(exc, ModuleNotFoundError) and exc.name == "httpx2")
+                or (isinstance(exc.__cause__, ModuleNotFoundError) and exc.__cause__.name == "httpx2")
             )
-            if missing_httpx:
+            if missing_httpx2:
                 raise ImportError(
                     "'AsyncMagento' requires the optional 'async' dependency. "
                     "Install it with: pip install 'pymagento[async]'"

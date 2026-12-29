@@ -13,7 +13,7 @@ from .types import BasePrice, MagentoEntity, Order
 from .version import __version__
 
 if TYPE_CHECKING:
-    import httpx
+    import httpx2
     import requests
 
 USER_AGENT = f"Bixoto/PyMagento {__version__} +git.io/JDp0h"
@@ -95,7 +95,7 @@ def make_full_path(path: str, *, scope: str, async_bulk: bool = False) -> str:
     return full_path
 
 
-def extract_magento_error(response: requests.Response | httpx.Response) -> MagentoException | None:
+def extract_magento_error(response: requests.Response | httpx2.Response) -> MagentoException | None:
     """Parse a Magento JSON error payload from a failed HTTP response, if present."""
     if response.text and response.text[0] == "{":
         try:
@@ -230,7 +230,7 @@ def build_product_payload(product: MagentoEntity, *, save_options: bool | None) 
     return payload
 
 
-def unwrap_ship_order_response(body: str | dict[str, Any], response: requests.Response | httpx.Response) -> str:
+def unwrap_ship_order_response(body: str | dict[str, Any], response: requests.Response | httpx2.Response) -> str:
     """Validate and unwrap the JSON body returned by ``ship_order``."""
     if isinstance(body, dict):
         raise MagentoException(

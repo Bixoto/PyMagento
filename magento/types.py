@@ -1,13 +1,6 @@
-import sys
-from typing import TypedDict, Literal, Any
+from typing import Any, Literal, NotRequired, TypedDict
 
 from api_session import JSONDict
-
-if sys.version_info >= (3, 11):
-    from typing import NotRequired
-else:
-    # noinspection PyUnreachableCode
-    from typing_extensions import NotRequired
 
 __all__ = (
     'Attribute',

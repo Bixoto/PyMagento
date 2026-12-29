@@ -13,7 +13,7 @@ Features:
 * Transparent pagination: functions that make paginated queries return lazy iterables (generators)
 * Fully typed: all functions have type hints
 * Production-ready: at Bixoto, we use PyMagento in production since 2020
-* Python 3.10+ support
+* Python 3.11+ support
 * MIT license
 
 Note: PyMagento is not affiliated to nor endorsed by Adobe or the Magento team.
@@ -32,7 +32,7 @@ Note: PyMagento is not affiliated to nor endorsed by Adobe or the Magento team.
 
     poetry add pymagento
 
-For async support (`magento.AsyncMagento`, built on `httpx`), install the optional `async` extra (e.g.
+For async support (`magento.AsyncMagento`, built on `httpx2`), install the optional `async` extra (e.g.
 `pip install 'pymagento[async]'` or `uv add 'pymagento[async]'`).
 
 ## Usage

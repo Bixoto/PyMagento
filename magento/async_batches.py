@@ -1,6 +1,5 @@
-import sys
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Self, TypeVar
 
 from api_session import JSONDict
 
@@ -8,12 +7,6 @@ from .async_client import AsyncMagento
 from .batches import BATCH_SIZE
 from .queries import make_field_value_query
 from .types import MagentoEntity, Product
-
-if sys.version_info >= (3, 11):
-    from typing import Self
-else:
-    # noinspection PyUnreachableCode
-    from typing_extensions import Self
 
 __all__ = (
     "AsyncBatchSaver",

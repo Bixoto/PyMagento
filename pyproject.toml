@@ -1,9 +1,9 @@
 [project]
 name = "pymagento"
-version = "2.18.0"
+version = "3.0.0"
 description = "Python client for the Magento 2 API"
 authors = [{ name = "Bixoto", email = "tech@bixoto.com" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
 keywords = [
@@ -22,20 +22,18 @@ keywords = [
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "api-session>=2.0.0,<3",
-    "typing-extensions ; python_full_version < '3.11'",
+    "api-session>=3.0.0,<4",
 ]
 
 [project.optional-dependencies]
 async = [
-    "api-session[async]>=2.0.0,<3",
+    "api-session[async]>=3.0.0,<4",
 ]
 docs = [
     "Sphinx>=5.0,<6",
@@ -47,7 +45,7 @@ Homepage = "https://github.com/Bixoto/PyMagento"
 
 [dependency-groups]
 dev = [
-    "api-session[async]>=2.0.0,<3",
+    "api-session[async]>=3.0.0,<4",
     "mypy>=1,<2",
     "coverage>=7.6,<8",
     "types-requests",
